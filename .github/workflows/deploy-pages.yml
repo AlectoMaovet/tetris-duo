@@ -18,9 +18,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
+      # actions/checkout@v4 does not support this repository's SHA-256 object format.
+      - run: |
+          git init --object-format=sha256 -b main
+          git remote add origin ${{ github.server_url }}/${{ github.repository }}.git
+          git fetch --depth=1 origin main
+          git reset --hard FETCH_HEAD
       - uses: actions/setup-node@v4
         with:
           node-version: 22
