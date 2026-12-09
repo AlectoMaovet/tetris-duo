@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "TETRIS DUO",
+    "description": "Application name"
+  },
+  "appDescription": {
+    "message": "Dual-hand monochrome Tetris. Two pieces, one grid, local saves.",
+    "description": "Application description"
+  }
+}
