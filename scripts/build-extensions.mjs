@@ -26,25 +26,27 @@ const styleTag = sourceHtml.match(/<link\b[^>]*\brel="stylesheet"[^>]*>/);
 if (!scriptTag || !styleTag) throw new Error("Could not locate Vite's bundled JS and CSS.");
 const styleHref = styleTag[0].match(/href="([^"]+)"/)?.[1];
 if (!styleHref) throw new Error("Could not locate the stylesheet path.");
-const readDistAsset = (path) => readFileSync(join(dist, path.replace(/^\//, "")));
+const assetsRoot = scriptTag[1].slice(0, scriptTag[1].lastIndexOf("assets/") + "assets/".length);
+const assetsDir = join(dist, "assets");
+const readDistAsset = (path) => readFileSync(join(assetsDir, basename(path)));
 const gameJs = readDistAsset(scriptTag[1]);
-const gameCss = readDistAsset(styleHref).toString().replace(/url\(\/assets\//g, "url(assets/");
+const gameCss = readDistAsset(styleHref).toString().replaceAll(`url(${assetsRoot}`, "url(assets/");
 let gameHtml = sourceHtml
   .replace(scriptTag[0], '<script type="module" src="game.js"></script>')
   .replace(styleTag[0], '<link rel="stylesheet" href="game.css" />')
-  .replace(/href="\/favicon\.svg"/, 'href="favicon.svg"');
+  .replace(/href="[^"]*favicon\.svg"/, 'href="favicon.svg"');
 if (/<script\b(?![^>]*\bsrc=)[^>]*>/i.test(gameHtml)) throw new Error("Inline script found in extension HTML.");
 
 const standaloneCss = gameCss.replace(/url\(assets\/([^)]+\.(?:woff2?|ttf))\)/g, (_match, font) => {
   const mime = font.endsWith("woff2") ? "woff2" : font.endsWith("woff") ? "woff" : "truetype";
-  return `url(data:font/${mime};base64,${readFileSync(join(dist, "assets", font)).toString("base64")})`;
+  return `url(data:font/${mime};base64,${readFileSync(join(assetsDir, font)).toString("base64")})`;
 });
 const standaloneJs = gameJs.toString().replace(/<\/script/gi, "<\\/script");
 const faviconData = readFileSync(join(root, "public", "favicon.svg")).toString("base64");
 const standaloneHtml = sourceHtml
   .replace(scriptTag[0], () => `<script type="module">${standaloneJs}</script>`)
   .replace(styleTag[0], () => `<style>${standaloneCss}</style>`)
-  .replace(/href="\/favicon\.svg"/, `href="data:image/svg+xml;base64,${faviconData}"`);
+  .replace(/href="[^"]*favicon\.svg"/, `href="data:image/svg+xml;base64,${faviconData}"`);
 writeFileSync(join(root, "tetris-duo.html"), standaloneHtml);
 
 for (const target of [chromeDir, safariResources]) {
@@ -53,8 +55,8 @@ for (const target of [chromeDir, safariResources]) {
   writeFileSync(join(target, "game.html"), gameHtml);
   copyFileSync(join(root, "public", "favicon.svg"), join(target, "favicon.svg"));
   mkdirSync(join(target, "assets"), { recursive: true });
-  for (const asset of readdirSync(join(dist, "assets"))) {
-    if (/\.(woff2?|ttf)$/.test(asset)) copyFileSync(join(dist, "assets", asset), join(target, "assets", asset));
+  for (const asset of readdirSync(assetsDir)) {
+    if (/\.(woff2?|ttf)$/.test(asset)) copyFileSync(join(assetsDir, asset), join(target, "assets", asset));
   }
   mkdirSync(join(target, "icons"), { recursive: true });
   mkdirSync(join(target, "_locales", "en"), { recursive: true });
