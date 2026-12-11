@@ -1,3 +1,3 @@
 # tetris-duo
 Tetris DUO
-Dua-Hand Tetris
+Dual-Hand Tetris
